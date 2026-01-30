@@ -1,0 +1,74 @@
+# ====================================================================
+# Guacamole Configuration - Example with Vault Extension
+# ====================================================================
+# This file should be placed at: /etc/guacamole/guacamole.properties
+#
+# After modifying this file, restart Tomcat and guacd:
+#   sudo systemctl restart tomcat9
+#   sudo systemctl restart guacd
+# ====================================================================
+
+# Basic Guacamole Configuration
+# ====================================================================
+guacd-hostname: localhost
+guacd-port: 4822
+
+# PostgreSQL/MySQL Database Configuration (if using database auth)
+# ====================================================================
+# Uncomment and configure if you're using PostgreSQL
+#postgresql-hostname: localhost
+#postgresql-port: 5432
+#postgresql-database: guacamole_db
+#postgresql-username: guacamole_user
+#postgresql-password: your_secure_password
+#postgresql-auto-create-accounts: true
+
+# Uncomment and configure if you're using MySQL
+#mysql-hostname: localhost
+#mysql-port: 3306
+#mysql-database: guacamole_db
+#mysql-username: guacamole_user
+#mysql-password: your_secure_password
+#mysql-auto-create-accounts: true
+
+# Vault Credential Broker Configuration
+# ====================================================================
+# REQUIRED: URL of your credential broker API
+# This is where the extension will fetch credentials from
+vault-broker-url: http://192.168.0.184:8000/linux-creds
+
+# REQUIRED: API key for authenticating with the credential broker
+# This should match the X-API-Key expected by your broker
+# IMPORTANT: Keep this secure! Set file permissions: chmod 600 guacamole.properties
+vault-broker-api-key: hvs.HJmpsdYQ3xYwcphH8nTbQ6J5
+
+# OPTIONAL: Connection timeout in milliseconds (default: 5000)
+# How long to wait when establishing connection to broker
+vault-broker-connection-timeout: 5000
+
+# OPTIONAL: Read timeout in milliseconds (default: 10000)
+# How long to wait for broker response
+vault-broker-read-timeout: 10000
+
+# OPTIONAL: Enable credential caching (default: false)
+# When enabled, credentials are cached in memory for their TTL period
+# This reduces API calls to the broker but stores credentials in memory
+# Security consideration: Cached credentials remain in memory until expiry
+vault-broker-cache-enabled: false
+
+# ====================================================================
+# Security Notes:
+# ====================================================================
+# 1. Set restrictive permissions on this file:
+#    sudo chown tomcat:tomcat /etc/guacamole/guacamole.properties
+#    sudo chmod 600 /etc/guacamole/guacamole.properties
+#
+# 2. Use HTTPS for vault-broker-url in production
+#
+# 3. Rotate vault-broker-api-key regularly
+#
+# 4. Consider enabling caching only if:
+#    - Network latency to broker is high
+#    - Broker/Vault load is a concern
+#    - You accept the risk of credentials in memory
+# ====================================================================

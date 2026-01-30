@@ -1,0 +1,11 @@
+{
+    "guacamoleVersion": "1.6.0",
+    "name": "Vault Credential Extension",
+    "namespace": "vault-creds",
+    "authProviders": [
+        "org.apache.guacamole.vault.VaultCredentialAuthenticationProvider"
+    ],
+    "js": [],
+    "css": [],
+    "translations": []
+}
