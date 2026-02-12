@@ -12,6 +12,7 @@ org/apache/guacamole/vault/VaultCredentialUserContext.class
 org/apache/guacamole/vault/VaultCredentialUserContext$VaultCredentialConnection$2.class
 org/apache/guacamole/vault/VaultCredentialProperties.class
 org/apache/guacamole/vault/VaultCredentialProperties$1.class
+org/apache/guacamole/vault/VaultCredentialUserContext$VaultCredentialConnectionGroup.class
 org/apache/guacamole/vault/VaultCredentialUserContext$VaultCredentialConnection.class
 org/apache/guacamole/vault/VaultCredentialUserContext$VaultCredentialConnection$1.class
 org/apache/guacamole/vault/VaultCredentialService$VaultCredential.class

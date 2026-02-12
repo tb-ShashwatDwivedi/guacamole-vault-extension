@@ -94,15 +94,26 @@ sudo systemctl restart guacd
 
 ### How It Works
 
-When a user connects:
+**For All Users (Admin and Non-Admin):**
 
 1. Guacamole loads the connection configuration from the database
-2. The extension detects the token placeholders
-3. It extracts the IP address from the hostname parameter
-4. It calls the credential broker API: `POST http://192.168.0.184:8000/linux-creds?ip=192.168.0.183`
-5. The broker returns credentials: `{"username":"jigar","password":"Admin@123","port":22,"ttl":3600}`
-6. The extension substitutes the tokens with real credentials
-7. Guacamole establishes the SSH connection with the real credentials
+2. The extension **caches the full configuration** (including tokens) when wrapping connections
+3. User clicks connect
+4. Extension detects SSH protocol and token placeholders (`${guacamole_username}`, `${guacamole_password}`)
+5. It extracts the IP address from the hostname parameter
+6. It calls the credential broker API: `POST http://192.168.0.184:8000/linux-creds?ip=192.168.0.183`
+7. The broker returns credentials: `{"username":"jigar","password":"Admin@123","port":22,"ttl":3600}`
+8. The extension substitutes the tokens with real credentials **in memory only**
+9. Guacamole establishes the SSH connection with the real credentials
+10. Credentials are **never persisted** to database or visible in GUI
+
+**Important Notes:**
+- ✅ **Works for non-admin users**: Configuration caching ensures tokens are available for all users
+- ✅ **No permission changes needed**: Non-admin users still cannot view/edit settings
+- ✅ **Zero-trust model**: Real credentials never stored, only exist during connection
+- ✅ **SSH only**: Only SSH connections with vault tokens trigger the API call
+
+For technical details on how non-admin users are supported, see [NON_ADMIN_CONFIG_CACHING_FIX.md](NON_ADMIN_CONFIG_CACHING_FIX.md).
 
 ### Example Connection Configuration in Database
 

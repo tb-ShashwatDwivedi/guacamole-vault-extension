@@ -118,7 +118,7 @@ public class ConnectionParameterTokenService {
      * @param text The text that might contain an IP address
      * @return The extracted IP address or null if not found
      */
-    private String extractIpAddress(String text) {
+    public String extractIpAddress(String text) {
         Matcher matcher = IP_PATTERN.matcher(text);
         if (matcher.find()) {
             return matcher.group();
