@@ -66,7 +66,7 @@ public GuacamoleConfiguration getConfiguration() {
 - Save operations when persisting to database
 - Any code that needs to inspect the connection config
 
-**Result:** Tokens (`${guacamole_username}`, `${guacamole_password}`) remain intact everywhere.
+**Result:** Tokens (`${tbpam_username}`, `${tbpam_password}`) remain intact everywhere.
 
 #### 2. setConfiguration() - Prevents Credential Persistence
 
@@ -161,7 +161,7 @@ private org.apache.guacamole.net.GuacamoleTunnel createTunnelWithConfig(
 ### What's Protected:
 
 1. **Database:**
-   - ✅ Only stores tokens: `${guacamole_username}`, `${guacamole_password}`
+   - ✅ Only stores tokens: `${tbpam_username}`, `${tbpam_password}`
    - ✅ Never sees real credentials
    - ✅ Database backup doesn't contain secrets
 
@@ -190,8 +190,8 @@ private org.apache.guacamole.net.GuacamoleTunnel createTunnelWithConfig(
 2. Guacamole loads connection from database
    Database returns: {
      hostname: "192.168.0.183",
-     username: "${guacamole_username}",  ← Token
-     password: "${guacamole_password}"    ← Token
+     username: "${tbpam_username}",  ← Token
+     password: "${tbpam_password}"    ← Token
    }
    ↓
 3. Extension wraps connection in VaultCredentialConnection
@@ -237,8 +237,8 @@ private org.apache.guacamole.net.GuacamoleTunnel createTunnelWithConfig(
 3. Extension returns ORIGINAL config with tokens:
    {
      hostname: "192.168.0.183",
-     username: "${guacamole_username}",  ← Token displayed
-     password: "${guacamole_password}"    ← Token displayed
+     username: "${tbpam_username}",  ← Token displayed
+     password: "${tbpam_password}"    ← Token displayed
    }
    ↓
 4. GUI displays form with tokens visible
@@ -252,8 +252,8 @@ private org.apache.guacamole.net.GuacamoleTunnel createTunnelWithConfig(
 8. Extension passes through to database:
    {
      hostname: "192.168.0.184",          ← Updated
-     username: "${guacamole_username}",  ← Token preserved
-     password: "${guacamole_password}"    ← Token preserved
+     username: "${tbpam_username}",  ← Token preserved
+     password: "${tbpam_password}"    ← Token preserved
    }
    ↓
 9. Database stores tokens (not real credentials) ✅
@@ -289,7 +289,7 @@ New implementation NEVER substitutes in `getConfiguration()`:
 **Attack:** Attacker gains read access to Guacamole database
 
 **Before Fix:** ❌ Attacker sees all passwords in plaintext
-**After Fix:** ✅ Attacker sees only tokens: `${guacamole_username}`
+**After Fix:** ✅ Attacker sees only tokens: `${tbpam_username}`
 
 ### 2. Database Backup Exposure
 **Attack:** Database backup leaked or improperly secured
@@ -322,8 +322,8 @@ New implementation NEVER substitutes in `getConfiguration()`:
 -- Connections must be configured with tokens
 INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, parameter_value)
 VALUES 
-    (1, 'username', '${guacamole_username}'),
-    (1, 'password', '${guacamole_password}');
+    (1, 'username', '${tbpam_username}'),
+    (1, 'password', '${tbpam_password}');
 ```
 
 ### In HashiCorp Vault:
@@ -348,13 +348,13 @@ SELECT parameter_value
 FROM guacamole_connection_parameter 
 WHERE parameter_name IN ('username', 'password');
 
--- Expected: ${guacamole_username}, ${guacamole_password}
+-- Expected: ${tbpam_username}, ${tbpam_password}
 ```
 
 ### 2. Verify Tokens in GUI
 - Open connection settings
 - Check username and password fields
-- **Expected:** See `${guacamole_username}` and `${guacamole_password}`
+- **Expected:** See `${tbpam_username}` and `${tbpam_password}`
 
 ### 3. Verify Connection Works
 - Click Connect (without opening settings)

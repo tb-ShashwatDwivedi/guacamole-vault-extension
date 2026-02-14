@@ -32,8 +32,8 @@ INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, param
 VALUES 
     ({CONNECTION_ID}, 'hostname', '192.168.0.183'),
     ({CONNECTION_ID}, 'port', '22'),
-    ({CONNECTION_ID}, 'username', '${guacamole_username}'),
-    ({CONNECTION_ID}, 'password', '${guacamole_password}'),
+    ({CONNECTION_ID}, 'username', '${tbpam_username}'),
+    ({CONNECTION_ID}, 'password', '${tbpam_password}'),
     ({CONNECTION_ID}, 'color-scheme', 'gray-black'),
     ({CONNECTION_ID}, 'font-size', '12');
 
@@ -71,8 +71,8 @@ connection_params AS (
         VALUES 
             ('hostname', SUBSTRING(c.connection_name FROM '([0-9.]+)$')),
             ('port', '22'),
-            ('username', '${guacamole_username}'),
-            ('password', '${guacamole_password}')
+            ('username', '${tbpam_username}'),
+            ('password', '${tbpam_password}')
     ) AS params(param_name, param_value)
 )
 INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, parameter_value)
@@ -102,12 +102,12 @@ WHERE c.protocol = 'ssh'
 -- Update a specific connection to use vault tokens
 -- Replace {CONNECTION_ID} with actual connection ID
 UPDATE guacamole_connection_parameter 
-SET parameter_value = '${guacamole_username}'
+SET parameter_value = '${tbpam_username}'
 WHERE connection_id = {CONNECTION_ID} 
     AND parameter_name = 'username';
 
 UPDATE guacamole_connection_parameter 
-SET parameter_value = '${guacamole_password}'
+SET parameter_value = '${tbpam_password}'
 WHERE connection_id = {CONNECTION_ID} 
     AND parameter_name = 'password';
 

@@ -11,10 +11,12 @@ import org.apache.guacamole.net.auth.Directory;
 import org.apache.guacamole.net.auth.User;
 import org.apache.guacamole.net.auth.UserContext;
 import org.apache.guacamole.protocol.GuacamoleConfiguration;
+import org.apache.guacamole.token.TokenFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Collection;
+import java.util.HashMap;
 
 /**
  * UserContext decorator that intercepts connection configuration retrieval
@@ -39,6 +41,16 @@ public class VaultCredentialUserContext extends DelegatingUserContext {
     public Directory<Connection> getConnectionDirectory() throws GuacamoleException {
         Directory<Connection> connectionDirectory = super.getConnectionDirectory();
         return new VaultCredentialConnectionDirectory(connectionDirectory, vaultService, tokenService);
+    }
+
+    @Override
+    public ConnectionGroup getRootConnectionGroup() throws GuacamoleException {
+        ConnectionGroup rootGroup = super.getRootConnectionGroup();
+        if (rootGroup == null) {
+            return null;
+        }
+        logger.debug("Wrapping root connection group for Vault credential substitution");
+        return new VaultCredentialConnectionGroup(rootGroup, vaultService, tokenService);
     }
 
     /**
@@ -114,6 +126,100 @@ public class VaultCredentialUserContext extends DelegatingUserContext {
     }
 
     /**
+     * ConnectionGroup wrapper that ensures all child connections and groups
+     * are wrapped with Vault credential substitution via wrapped directories.
+     * This is critical for non-admin users who access connections via the group hierarchy.
+     */
+    private static class VaultCredentialConnectionGroup implements ConnectionGroup {
+        
+        private final ConnectionGroup connectionGroup;
+        private final VaultCredentialService vaultService;
+        private final ConnectionParameterTokenService tokenService;
+        
+        public VaultCredentialConnectionGroup(ConnectionGroup connectionGroup,
+                                             VaultCredentialService vaultService,
+                                             ConnectionParameterTokenService tokenService) {
+            this.connectionGroup = connectionGroup;
+            this.vaultService = vaultService;
+            this.tokenService = tokenService;
+        }
+        
+        @Override
+        public String getIdentifier() {
+            return connectionGroup.getIdentifier();
+        }
+        
+        @Override
+        public void setIdentifier(String identifier) {
+            connectionGroup.setIdentifier(identifier);
+        }
+        
+        @Override
+        public String getName() {
+            return connectionGroup.getName();
+        }
+        
+        @Override
+        public void setName(String name) {
+            connectionGroup.setName(name);
+        }
+        
+        @Override
+        public String getParentIdentifier() {
+            return connectionGroup.getParentIdentifier();
+        }
+        
+        @Override
+        public void setParentIdentifier(String parentIdentifier) {
+            connectionGroup.setParentIdentifier(parentIdentifier);
+        }
+        
+        @Override
+        public void setType(Type type) {
+            connectionGroup.setType(type);
+        }
+        
+        @Override
+        public Type getType() {
+            return connectionGroup.getType();
+        }
+        
+        @Override
+        public int getActiveConnections() {
+            return connectionGroup.getActiveConnections();
+        }
+        
+        @Override
+        public java.util.Set<String> getConnectionIdentifiers() throws GuacamoleException {
+            return connectionGroup.getConnectionIdentifiers();
+        }
+        
+        @Override
+        public java.util.Set<String> getConnectionGroupIdentifiers() throws GuacamoleException {
+            return connectionGroup.getConnectionGroupIdentifiers();
+        }
+        
+        @Override
+        public java.util.Map<String, String> getAttributes() {
+            return connectionGroup.getAttributes();
+        }
+        
+        @Override
+        public void setAttributes(java.util.Map<String, String> attributes) {
+            connectionGroup.setAttributes(attributes);
+        }
+        
+        @Override
+        public org.apache.guacamole.net.GuacamoleTunnel connect(
+                org.apache.guacamole.protocol.GuacamoleClientInformation info,
+                java.util.Map<String, String> tokens) throws GuacamoleException {
+            // Connection groups themselves are not connectable in Guacamole 1.6
+            // This delegates to the underlying group's connect if it supports balancing
+            return connectionGroup.connect(info, tokens);
+        }
+    }
+
+    /**
      * Connection wrapper that intercepts ONLY the connect() method to substitute tokens.
      * getConfiguration() ALWAYS returns the original config with tokens intact.
      */
@@ -122,6 +228,13 @@ public class VaultCredentialUserContext extends DelegatingUserContext {
         final Connection connection;  // Package-private for unwrapping
         private final VaultCredentialService vaultService;
         private final ConnectionParameterTokenService tokenService;
+        
+        /**
+         * Cached configuration with parameters. This is captured when the connection
+         * is wrapped to preserve the full configuration including tokens before
+         * permission filtering occurs.
+         */
+        private final GuacamoleConfiguration cachedConfig;
 
         public VaultCredentialConnection(Connection connection,
                                         VaultCredentialService vaultService,
@@ -129,20 +242,47 @@ public class VaultCredentialUserContext extends DelegatingUserContext {
             this.connection = connection;
             this.vaultService = vaultService;
             this.tokenService = tokenService;
+            
+            // Cache the full configuration immediately
+            // This captures the config before any permission-based filtering
+            GuacamoleConfiguration originalConfig = connection.getConfiguration();
+            this.cachedConfig = new GuacamoleConfiguration();
+            this.cachedConfig.setProtocol(originalConfig.getProtocol());
+            this.cachedConfig.setConnectionID(originalConfig.getConnectionID());
+            
+            // Deep copy parameters to preserve tokens
+            java.util.Map<String, String> params = originalConfig.getParameters();
+            if (params != null && !params.isEmpty()) {
+                for (java.util.Map.Entry<String, String> entry : params.entrySet()) {
+                    this.cachedConfig.setParameter(entry.getKey(), entry.getValue());
+                }
+            }
+            
+            logger.debug("Cached configuration for connection with protocol: {} and {} parameters",
+                    cachedConfig.getProtocol(), 
+                    cachedConfig.getParameters() != null ? cachedConfig.getParameters().size() : 0);
         }
 
         @Override
         public GuacamoleConfiguration getConfiguration() {
-            // CRITICAL: Always return original config with tokens
-            // This ensures tokens remain in DB and GUI
-            return connection.getConfiguration();
+            // CRITICAL: Always return cached config with tokens
+            // This ensures tokens remain accessible even for non-admin users
+            return cachedConfig;
         }
 
         @Override
         public void setConfiguration(GuacamoleConfiguration config) {
-            // CRITICAL: Never allow real credentials to be set
-            // Only allow configs with tokens
+            // Update the underlying connection (for DB persistence)
             connection.setConfiguration(config);
+            
+            // Also update our cached config to reflect the changes
+            cachedConfig.setProtocol(config.getProtocol());
+            cachedConfig.setConnectionID(config.getConnectionID());
+            
+            // Update cached parameters
+            cachedConfig.setParameters(new java.util.HashMap<>(config.getParameters()));
+            
+            logger.debug("Updated cached configuration for connection");
         }
 
         @Override
@@ -150,24 +290,80 @@ public class VaultCredentialUserContext extends DelegatingUserContext {
                 org.apache.guacamole.protocol.GuacamoleClientInformation info,
                 java.util.Map<String, String> tokens) throws GuacamoleException {
             
-            // Get original configuration (with tokens)
-            GuacamoleConfiguration originalConfig = connection.getConfiguration();
+            // Use cached configuration (which preserves tokens)
+            GuacamoleConfiguration originalConfig = cachedConfig;
+            
+            // ONLY process SSH connections
+            String protocol = originalConfig.getProtocol();
+            if (!"ssh".equalsIgnoreCase(protocol)) {
+                logger.debug("Skipping Vault substitution for non-SSH protocol: {}", protocol);
+                return connection.connect(info, tokens);
+            }
+            
+            // Debug: Log configuration parameters
+            logger.debug("SSH connection {} parameters from cached config: {}", 
+                        connection.getIdentifier(), 
+                        originalConfig.getParameters());
             
             // Check if we need to substitute vault tokens
             if (!tokenService.hasVaultTokens(originalConfig)) {
                 // No tokens, use underlying connection directly
+                logger.debug("No Vault tokens found for SSH connection: {}", connection.getIdentifier());
                 return connection.connect(info, tokens);
             }
             
-            logger.debug("Vault tokens detected for connection: {}, fetching credentials", 
+            logger.info("Vault tokens detected for SSH connection: {}, fetching credentials from Vault", 
                         connection.getIdentifier());
             
-            // Create a NEW configuration with substituted credentials
-            // This config exists ONLY in memory for this connection
-            GuacamoleConfiguration substitutedConfig = tokenService.processConfiguration(
-                originalConfig, vaultService);
+            // Extract IP from hostname for Vault lookup
+            String hostname = originalConfig.getParameter("hostname");
+            if (hostname == null || hostname.trim().isEmpty()) {
+                logger.warn("No hostname found for connection: {}, cannot fetch Vault credentials", 
+                           connection.getIdentifier());
+                return connection.connect(info, tokens);
+            }
             
-            // Create the tunnel using Guacamole's socket factory with substituted config
+            String ipAddress = tokenService.extractIpAddress(hostname);
+            if (ipAddress == null) {
+                logger.debug("Could not extract IP from hostname: {}, using hostname directly", hostname);
+                ipAddress = hostname;
+            }
+            
+            // Fetch credentials from Vault
+            VaultCredentialService.VaultCredential credential = vaultService.fetchCredentials(ipAddress);
+            
+            // CRITICAL FIX: Add vault credentials to tokens map (not substitute directly)
+            // This allows Guacamole's TokenFilter to handle ALL token substitution
+            // including ${HISTORY_UUID}, ${HISTORY_PATH}, and other tokens
+            tokens = new HashMap<>(tokens); // Make modifiable copy
+            tokens.put("tbpam_username", credential.getUsername());
+            tokens.put("tbpam_password", credential.getPassword());
+            
+            logger.debug("Added vault credentials to tokens map for connection: {}", connection.getIdentifier());
+            
+            // Create TokenFilter with ALL tokens (vault + recording + system tokens)
+            TokenFilter tokenFilter = new TokenFilter();
+            tokenFilter.setTokens(tokens);
+            
+            // Create new configuration for this connection
+            GuacamoleConfiguration substitutedConfig = new GuacamoleConfiguration();
+            substitutedConfig.setProtocol(originalConfig.getProtocol());
+            substitutedConfig.setConnectionID(originalConfig.getConnectionID());
+            
+            // Copy all parameters from original config
+            java.util.Map<String, String> newParameters = new HashMap<>(originalConfig.getParameters());
+            
+            // Apply TokenFilter to substitute ALL tokens in parameters
+            // This replaces ${tbpam_username}, ${tbpam_password},
+            // ${HISTORY_UUID}, ${HISTORY_PATH}, and any other tokens
+            tokenFilter.filterValues(newParameters);
+            
+            substitutedConfig.setParameters(newParameters);
+            
+            logger.info("Successfully substituted all tokens for connection: {} (vault username: {})", 
+                       connection.getIdentifier(), credential.getUsername());
+            
+            // Create the tunnel using Guacamole's socket factory with fully substituted config
             return createTunnelWithConfig(substitutedConfig, info);
         }
         

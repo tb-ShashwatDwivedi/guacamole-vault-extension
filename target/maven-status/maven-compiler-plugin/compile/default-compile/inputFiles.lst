@@ -1,4 +1,5 @@
 /opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/VaultCredentialProperties.java
+/opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/VaultCredentialUserContextV2.java
 /opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/VaultCredentialAuthenticationProvider.java
 /opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/VaultCredentialService.java
 /opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/VaultCredentialModule.java

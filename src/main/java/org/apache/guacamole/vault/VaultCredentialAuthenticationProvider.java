@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Authentication provider that intercepts connection parameters and substitutes
- * ${guacamole_username} and ${guacamole_password} tokens with credentials
+ * ${tbpam_username} and ${tbpam_password} tokens with credentials
  * fetched from a Vault credential broker.
  */
 public class VaultCredentialAuthenticationProvider extends AbstractAuthenticationProvider {
@@ -41,7 +41,9 @@ public class VaultCredentialAuthenticationProvider extends AbstractAuthenticatio
         VaultCredentialService vaultService = injector.getInstance(VaultCredentialService.class);
         ConnectionParameterTokenService tokenService = injector.getInstance(ConnectionParameterTokenService.class);
         
-        return new VaultCredentialUserContext(context, vaultService, tokenService);
+        // Use V2 implementation which extends TokenInjectingUserContext
+        // This allows all tokens (vault + recording + system) to work correctly
+        return new VaultCredentialUserContextV2(context, vaultService, tokenService);
     }
 
     @Override

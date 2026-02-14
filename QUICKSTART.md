@@ -76,8 +76,8 @@ Expected response:
    - **Protocol:** SSH
    - **Hostname:** `192.168.0.183` (your target IP)
    - **Port:** `22`
-   - **Username:** `${guacamole_username}`
-   - **Password:** `${guacamole_password}`
+   - **Username:** `${tbpam_username}`
+   - **Password:** `${tbpam_password}`
 5. Save
 
 ### Option B: Via SQL (PostgreSQL Example)
@@ -97,8 +97,8 @@ INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, param
 VALUES 
     (1, 'hostname', '192.168.0.183'),
     (1, 'port', '22'),
-    (1, 'username', '${guacamole_username}'),
-    (1, 'password', '${guacamole_password}');
+    (1, 'username', '${tbpam_username}'),
+    (1, 'password', '${tbpam_password}');
 
 -- Grant access to a user (replace 'myuser' with actual username)
 INSERT INTO guacamole_connection_permission (entity_id, connection_id, permission)
@@ -123,8 +123,8 @@ INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, param
 VALUES 
     (@connection_id, 'hostname', '192.168.0.183'),
     (@connection_id, 'port', '22'),
-    (@connection_id, 'username', '${guacamole_username}'),
-    (@connection_id, 'password', '${guacamole_password}');
+    (@connection_id, 'username', '${tbpam_username}'),
+    (@connection_id, 'password', '${tbpam_password}');
 
 -- Grant access to a user
 INSERT INTO guacamole_connection_permission (entity_id, connection_id, permission)
@@ -138,7 +138,7 @@ WHERE u.username = 'myuser';
 
 1. In Guacamole web UI, click on the connection you created
 2. The extension will:
-   - Detect the `${guacamole_username}` and `${guacamole_password}` tokens
+   - Detect the `${tbpam_username}` and `${tbpam_password}` tokens
    - Extract IP `192.168.0.183` from hostname
    - Call broker API to fetch credentials
    - Substitute tokens with real credentials
@@ -174,7 +174,7 @@ INFO: Successfully fetched credentials for IP: 192.168.0.183 (username: jigar)
 - **Check:** API key in guacamole.properties matches broker configuration
 
 **Issue:** Tokens not being replaced
-- **Check:** You used exact format: `${guacamole_username}` (case-sensitive, no spaces)
+- **Check:** You used exact format: `${tbpam_username}` (case-sensitive, no spaces)
 
 **Issue:** Extension not loading
 - **Check:** JAR file exists in `/etc/guacamole/extensions/`
@@ -234,8 +234,8 @@ Restart Tomcat after creating this file.
 
 The database will contain:
 ```
-username: ${guacamole_username}  ← Token, not real credential
-password: ${guacamole_password}  ← Token, not real credential
+username: ${tbpam_username}  ← Token, not real credential
+password: ${tbpam_password}  ← Token, not real credential
 hostname: 192.168.0.183          ← Real IP address
 ```
 

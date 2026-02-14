@@ -13,7 +13,7 @@
     <name>Guacamole Vault Credential Extension</name>
     <description>
         Apache Guacamole extension for fetching credentials from a Vault credential broker
-        and substituting ${guacamole_username} and ${guacamole_password} tokens dynamically.
+        and substituting ${tbpam_username} and ${tbpam_password} tokens dynamically.
     </description>
 
     <properties>

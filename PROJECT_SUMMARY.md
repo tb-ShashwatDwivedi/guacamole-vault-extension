@@ -49,8 +49,8 @@ A custom Apache Guacamole extension has been successfully created to dynamically
 
 1. **In Guacamole Database/GUI:**
    ```
-   username: ${guacamole_username}
-   password: ${guacamole_password}
+   username: ${tbpam_username}
+   password: ${tbpam_password}
    hostname: 192.168.0.183
    ```
 
@@ -142,8 +142,8 @@ vault-broker-cache-enabled: false
    - **Name:** My Server
    - **Protocol:** SSH
    - **Hostname:** `192.168.0.183`
-   - **Username:** `${guacamole_username}`
-   - **Password:** `${guacamole_password}`
+   - **Username:** `${tbpam_username}`
+   - **Password:** `${tbpam_password}`
 4. Save
 
 ### Method 2: SQL (PostgreSQL)
@@ -155,8 +155,8 @@ INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, param
 VALUES 
     (1, 'hostname', '192.168.0.183'),
     (1, 'port', '22'),
-    (1, 'username', '${guacamole_username}'),
-    (1, 'password', '${guacamole_password}');
+    (1, 'username', '${tbpam_username}'),
+    (1, 'password', '${tbpam_password}');
 ```
 
 ## 🧪 Testing
@@ -206,8 +206,8 @@ INFO: Successfully fetched credentials for IP: 192.168.0.183
 │  Database    │─────────▶│  (This Project)  │─────────▶│   + Vault    │
 └──────────────┘          └──────────────────┘          └──────────────┘
  Stores:                   Intercepts:                   Returns:
- • ${guacamole_username}   • Token detection            • Real username
- • ${guacamole_password}   • IP extraction              • Real password
+ • ${tbpam_username}   • Token detection            • Real username
+ • ${tbpam_password}   • IP extraction              • Real password
  • 192.168.0.183           • HTTP call to broker        • Port (22)
                           • Token substitution          • TTL (3600s)
 ```
@@ -258,7 +258,7 @@ INFO: Successfully fetched credentials for IP: 192.168.0.183
    - Parses JSON responses
 
 3. **ConnectionParameterTokenService**
-   - Token detection (`${guacamole_username}`, `${guacamole_password}`)
+   - Token detection (`${tbpam_username}`, `${tbpam_password}`)
    - IP address extraction from hostname
    - Token substitution with real credentials
 
@@ -298,7 +298,7 @@ sudo tail -f /var/log/tomcat9/catalina.out | grep vault
 ```
 
 ### Tokens Not Substituted
-- Verify exact format: `${guacamole_username}` (case-sensitive)
+- Verify exact format: `${tbpam_username}` (case-sensitive)
 - Check API key in guacamole.properties
 - Ensure extension loaded (check logs)
 
@@ -359,7 +359,7 @@ Enable debug logging in `/etc/guacamole/logback.xml`:
 ## 🌟 Features
 
 - ✅ Dynamic credential fetching from Vault
-- ✅ Token-based configuration (`${guacamole_username}`, `${guacamole_password}`)
+- ✅ Token-based configuration (`${tbpam_username}`, `${tbpam_password}`)
 - ✅ No credentials stored in database
 - ✅ Optional credential caching with TTL
 - ✅ Configurable timeouts

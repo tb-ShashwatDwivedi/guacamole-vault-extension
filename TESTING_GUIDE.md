@@ -77,8 +77,8 @@ curl -X POST "http://192.168.0.184:8000/linux-creds?ip=192.168.0.183" \
    **Parameters:**
    - **Hostname:** `192.168.0.183`
    - **Port:** `22`
-   - **Username:** `${guacamole_username}` ← **Use this exact token!**
-   - **Password:** `${guacamole_password}` ← **Use this exact token!**
+   - **Username:** `${tbpam_username}` ← **Use this exact token!**
+   - **Password:** `${tbpam_password}` ← **Use this exact token!**
 
 4. Click **Save**
 
@@ -101,8 +101,8 @@ INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, param
 VALUES 
     ({CONNECTION_ID}, 'hostname', '192.168.0.183'),
     ({CONNECTION_ID}, 'port', '22'),
-    ({CONNECTION_ID}, 'username', '${guacamole_username}'),
-    ({CONNECTION_ID}, 'password', '${guacamole_password}');
+    ({CONNECTION_ID}, 'username', '${tbpam_username}'),
+    ({CONNECTION_ID}, 'password', '${tbpam_password}');
 
 -- Grant permission to guacadmin user
 INSERT INTO guacamole_connection_permission (entity_id, connection_id, permission)
@@ -153,9 +153,9 @@ ORDER BY c.connection_id, cp.parameter_name;
         connection_name         | parameter_name |    parameter_value
 --------------------------------+----------------+-------------------------
  Test Vault Server - 192.168... | hostname       | 192.168.0.183
- Test Vault Server - 192.168... | password       | ${guacamole_password}
+ Test Vault Server - 192.168... | password       | ${tbpam_password}
  Test Vault Server - 192.168... | port           | 22
- Test Vault Server - 192.168... | username       | ${guacamole_username}
+ Test Vault Server - 192.168... | username       | ${tbpam_username}
 ```
 
 #### Check 2: Test Broker Manually
@@ -210,7 +210,7 @@ vault kv put secret/linux/{IP_ADDRESS} \
 
 #### Issue: Tokens not being replaced
 **Solution:** Check exact token format
-- Must be exactly: `${guacamole_username}` and `${guacamole_password}`
+- Must be exactly: `${tbpam_username}` and `${tbpam_password}`
 - Case-sensitive
 - No spaces
 - Use curly braces `{}` not parentheses
@@ -223,7 +223,7 @@ vault kv put secret/linux/{IP_ADDRESS} \
 - [ ] Configuration added to `/etc/guacamole/guacamole.properties`
 - [ ] Credential broker running and accessible
 - [ ] Credentials stored in Vault at `secret/linux/{IP}`
-- [ ] Test connection created with `${guacamole_username}` and `${guacamole_password}` tokens
+- [ ] Test connection created with `${tbpam_username}` and `${tbpam_password}` tokens
 - [ ] Extension initialization message in logs
 - [ ] Debug logging enabled in `/etc/guacamole/logback.xml`
 - [ ] Connection succeeds and SSH session opens
@@ -235,7 +235,7 @@ vault kv put secret/linux/{IP_ADDRESS} \
 ### What Happens When You Connect:
 
 1. **User clicks connection** in Guacamole UI
-2. **Extension detects tokens** `${guacamole_username}` and `${guacamole_password}`
+2. **Extension detects tokens** `${tbpam_username}` and `${tbpam_password}`
 3. **Extension extracts IP** from hostname parameter (192.168.0.183)
 4. **Extension calls broker:**
    ```
@@ -278,7 +278,7 @@ ORDER BY c.connection_name;
 ```
         connection_name         |    hostname     |       username         |        password
 --------------------------------+-----------------+------------------------+-------------------------
- Test Vault Server - 192.168... | 192.168.0.183   | ${guacamole_username} | ${guacamole_password}
+ Test Vault Server - 192.168... | 192.168.0.183   | ${tbpam_username} | ${tbpam_password}
 ```
 
 **Notice:** Only tokens are stored, not real credentials! 🔒
@@ -319,7 +319,7 @@ If you encounter issues:
 - ✅ Centralized credential rotation via Vault
 
 **What's in the Database:**
-- Tokens: `${guacamole_username}` and `${guacamole_password}`
+- Tokens: `${tbpam_username}` and `${tbpam_password}`
 - Hostnames: IP addresses (not sensitive)
 - Connection metadata
 

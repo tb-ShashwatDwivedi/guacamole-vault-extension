@@ -4,13 +4,13 @@ A custom Apache Guacamole extension that dynamically fetches SSH credentials fro
 
 ## Overview
 
-This extension intercepts connection parameters containing token placeholders (`${guacamole_username}` and `${guacamole_password}`) and replaces them with real credentials fetched from a Vault credential broker API at connection time.
+This extension intercepts connection parameters containing token placeholders (`${tbpam_username}` and `${tbpam_password}`) and replaces them with real credentials fetched from a Vault credential broker API at connection time.
 
 ## Features
 
 - **Dynamic Credential Fetching**: Credentials are fetched in real-time from Vault when a connection is initiated
 - **No Database Storage**: Actual credentials are never stored in Guacamole's database
-- **Token-Based Configuration**: Use `${guacamole_username}` and `${guacamole_password}` placeholders in connection settings
+- **Token-Based Configuration**: Use `${tbpam_username}` and `${tbpam_password}` placeholders in connection settings
 - **Optional Caching**: Cache credentials for their TTL period to reduce Vault API calls
 - **Automatic IP Detection**: Extracts IP address from hostname parameter for Vault lookups
 
@@ -22,8 +22,8 @@ This extension intercepts connection parameters containing token placeholders (`
 │   Database      │     │  (This Project)  │     │  (FastAPI/Vault) │
 └─────────────────┘     └──────────────────┘     └──────────────────┘
   Stores tokens           Substitutes tokens       Returns real creds
-  ${guacamole_username}   with real credentials    from Vault
-  ${guacamole_password}
+  ${tbpam_username}   with real credentials    from Vault
+  ${tbpam_password}
 ```
 
 ## Prerequisites
@@ -87,22 +87,33 @@ sudo systemctl restart guacd
 ### Setting Up Connections
 
 1. **In Guacamole Web UI**, create a new SSH connection
-2. **For the username field**, enter: `${guacamole_username}`
-3. **For the password field**, enter: `${guacamole_password}`
+2. **For the username field**, enter: `${tbpam_username}`
+3. **For the password field**, enter: `${tbpam_password}`
 4. **For the hostname field**, enter the IP address of the target asset (e.g., `192.168.0.183`)
 5. **Save the connection**
 
 ### How It Works
 
-When a user connects:
+**For All Users (Admin and Non-Admin):**
 
 1. Guacamole loads the connection configuration from the database
-2. The extension detects the token placeholders
-3. It extracts the IP address from the hostname parameter
-4. It calls the credential broker API: `POST http://192.168.0.184:8000/linux-creds?ip=192.168.0.183`
-5. The broker returns credentials: `{"username":"jigar","password":"Admin@123","port":22,"ttl":3600}`
-6. The extension substitutes the tokens with real credentials
-7. Guacamole establishes the SSH connection with the real credentials
+2. The extension **caches the full configuration** (including tokens) when wrapping connections
+3. User clicks connect
+4. Extension detects SSH protocol and token placeholders (`${tbpam_username}`, `${tbpam_password}`)
+5. It extracts the IP address from the hostname parameter
+6. It calls the credential broker API: `POST http://192.168.0.184:8000/linux-creds?ip=192.168.0.183`
+7. The broker returns credentials: `{"username":"jigar","password":"Admin@123","port":22,"ttl":3600}`
+8. The extension substitutes the tokens with real credentials **in memory only**
+9. Guacamole establishes the SSH connection with the real credentials
+10. Credentials are **never persisted** to database or visible in GUI
+
+**Important Notes:**
+- ✅ **Works for non-admin users**: Configuration caching ensures tokens are available for all users
+- ✅ **No permission changes needed**: Non-admin users still cannot view/edit settings
+- ✅ **Zero-trust model**: Real credentials never stored, only exist during connection
+- ✅ **SSH only**: Only SSH connections with vault tokens trigger the API call
+
+For technical details on how non-admin users are supported, see [NON_ADMIN_CONFIG_CACHING_FIX.md](NON_ADMIN_CONFIG_CACHING_FIX.md).
 
 ### Example Connection Configuration in Database
 
@@ -112,8 +123,8 @@ INSERT INTO guacamole_connection (connection_name, protocol) VALUES ('Production
 INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, parameter_value) VALUES 
     (1, 'hostname', '192.168.0.183'),
     (1, 'port', '22'),
-    (1, 'username', '${guacamole_username}'),
-    (1, 'password', '${guacamole_password}');
+    (1, 'username', '${tbpam_username}'),
+    (1, 'password', '${tbpam_password}');
 ```
 
 ## Credential Broker API

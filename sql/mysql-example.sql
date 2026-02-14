@@ -31,8 +31,8 @@ INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, param
 VALUES 
     (@connection_id, 'hostname', '192.168.0.183'),
     (@connection_id, 'port', '22'),
-    (@connection_id, 'username', '${guacamole_username}'),
-    (@connection_id, 'password', '${guacamole_password}'),
+    (@connection_id, 'username', '${tbpam_username}'),
+    (@connection_id, 'password', '${tbpam_password}'),
     (@connection_id, 'color-scheme', 'gray-black'),
     (@connection_id, 'font-size', '12');
 
@@ -60,8 +60,8 @@ INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, param
 VALUES 
     (@web_server_id, 'hostname', '192.168.0.101'),
     (@web_server_id, 'port', '22'),
-    (@web_server_id, 'username', '${guacamole_username}'),
-    (@web_server_id, 'password', '${guacamole_password}');
+    (@web_server_id, 'username', '${tbpam_username}'),
+    (@web_server_id, 'password', '${tbpam_password}');
 
 -- Database Server
 INSERT INTO guacamole_connection (connection_name, protocol) 
@@ -72,8 +72,8 @@ INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, param
 VALUES 
     (@db_server_id, 'hostname', '192.168.0.102'),
     (@db_server_id, 'port', '22'),
-    (@db_server_id, 'username', '${guacamole_username}'),
-    (@db_server_id, 'password', '${guacamole_password}');
+    (@db_server_id, 'username', '${tbpam_username}'),
+    (@db_server_id, 'password', '${tbpam_password}');
 
 -- App Server
 INSERT INTO guacamole_connection (connection_name, protocol) 
@@ -84,8 +84,8 @@ INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, param
 VALUES 
     (@app_server_id, 'hostname', '192.168.0.103'),
     (@app_server_id, 'port', '22'),
-    (@app_server_id, 'username', '${guacamole_username}'),
-    (@app_server_id, 'password', '${guacamole_password}');
+    (@app_server_id, 'username', '${tbpam_username}'),
+    (@app_server_id, 'password', '${tbpam_password}');
 
 
 -- Example 3: Update existing connection to use vault tokens
@@ -111,12 +111,12 @@ WHERE c.protocol = 'ssh'
 -- Update a specific connection to use vault tokens
 -- Replace {CONNECTION_ID} with actual connection ID
 UPDATE guacamole_connection_parameter 
-SET parameter_value = '${guacamole_username}'
+SET parameter_value = '${tbpam_username}'
 WHERE connection_id = {CONNECTION_ID} 
     AND parameter_name = 'username';
 
 UPDATE guacamole_connection_parameter 
-SET parameter_value = '${guacamole_password}'
+SET parameter_value = '${tbpam_password}'
 WHERE connection_id = {CONNECTION_ID} 
     AND parameter_name = 'password';
 
@@ -187,8 +187,8 @@ INSERT INTO guacamole_connection_parameter (connection_id, parameter_name, param
 VALUES 
     (@connection_id, 'hostname', '192.168.0.200'),
     (@connection_id, 'port', '22'),
-    (@connection_id, 'username', '${guacamole_username}'),
-    (@connection_id, 'password', '${guacamole_password}');
+    (@connection_id, 'username', '${tbpam_username}'),
+    (@connection_id, 'password', '${tbpam_password}');
 
 
 -- Example 6: Create stored procedure for easy connection creation
@@ -216,8 +216,8 @@ BEGIN
     VALUES 
         (v_connection_id, 'hostname', p_hostname),
         (v_connection_id, 'port', IFNULL(p_port, '22')),
-        (v_connection_id, 'username', '${guacamole_username}'),
-        (v_connection_id, 'password', '${guacamole_password}');
+        (v_connection_id, 'username', '${tbpam_username}'),
+        (v_connection_id, 'password', '${tbpam_password}');
     
     -- Return the new connection ID
     SELECT v_connection_id AS connection_id, 'Connection created successfully' AS message;

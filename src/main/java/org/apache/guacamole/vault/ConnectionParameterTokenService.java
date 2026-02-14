@@ -11,7 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Service for substituting ${guacamole_username} and ${guacamole_password} tokens
+ * Service for substituting ${tbpam_username} and ${tbpam_password} tokens
  * in connection parameters with actual credentials from Vault.
  */
 public class ConnectionParameterTokenService {
@@ -19,8 +19,8 @@ public class ConnectionParameterTokenService {
     private static final Logger logger = LoggerFactory.getLogger(ConnectionParameterTokenService.class);
 
     // Token patterns
-    private static final String USERNAME_TOKEN = "${guacamole_username}";
-    private static final String PASSWORD_TOKEN = "${guacamole_password}";
+    private static final String USERNAME_TOKEN = "${tbpam_username}";
+    private static final String PASSWORD_TOKEN = "${tbpam_password}";
     private static final Pattern IP_PATTERN = Pattern.compile(
         "\\b((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\b"
     );
@@ -118,7 +118,7 @@ public class ConnectionParameterTokenService {
      * @param text The text that might contain an IP address
      * @return The extracted IP address or null if not found
      */
-    private String extractIpAddress(String text) {
+    public String extractIpAddress(String text) {
         Matcher matcher = IP_PATTERN.matcher(text);
         if (matcher.find()) {
             return matcher.group();
