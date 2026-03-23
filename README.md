@@ -13,6 +13,9 @@ This extension intercepts connection parameters containing token placeholders (`
 - **Token-Based Configuration**: Use `${tbpam_username}` and `${tbpam_password}` placeholders in connection settings
 - **Optional Caching**: Cache credentials for their TTL period to reduce Vault API calls
 - **Automatic IP Detection**: Extracts IP address from hostname parameter for Vault lookups
+- **Password Rotation on Close**: Calls `/linux-rotate` when a Vault connection is closed
+- **Break-Glass Fallback**: Calls `/break-glass` when credential fetch fails
+- **Event Logging**: Logs rotation and break-glass events to `notification_events` table
 
 ## Architecture
 
@@ -78,6 +81,11 @@ sudo systemctl restart guacd
 |-----------|----------|---------|-------------|
 | `vault-broker-url` | No | `http://192.168.0.184:8000/linux-creds` | URL of the credential broker API |
 | `vault-broker-api-key` | Yes | - | API key for authenticating with the broker |
+| `vault-broker-rotate-url` | No | - | Base URL for password rotation (calls `/linux-rotate?ip=` on connection close) |
+| `vault-broker-break-glass-url` | No | `http://192.168.0.183:8000/break-glass` | Break-glass API when credential fetch fails |
+| `vault-notification-db-url` | No | - | JDBC URL for `notification_events` logging |
+| `vault-notification-db-username` | No | - | DB username for notification logging |
+| `vault-notification-db-password` | No | - | DB password for notification logging |
 | `vault-broker-connection-timeout` | No | `5000` | Connection timeout in milliseconds |
 | `vault-broker-read-timeout` | No | `10000` | Read timeout in milliseconds |
 | `vault-broker-cache-enabled` | No | `false` | Enable credential caching (uses TTL from broker) |

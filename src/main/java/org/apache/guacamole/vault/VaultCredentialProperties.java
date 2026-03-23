@@ -63,4 +63,61 @@ public class VaultCredentialProperties {
                 return "vault-broker-cache-enabled";
             }
         };
+
+    /**
+     * Base URL for the rotation API (e.g. http://192.168.0.183:8000).
+     * The extension calls /linux-rotate?ip=&lt;ip&gt; on connection close.
+     */
+    public static final StringGuacamoleProperty VAULT_BROKER_ROTATE_URL = 
+        new StringGuacamoleProperty() {
+            @Override
+            public String getName() {
+                return "vault-broker-rotate-url";
+            }
+        };
+
+    /**
+     * Base URL for the break-glass API (e.g. http://192.168.0.183:8000).
+     * Called when credential fetch fails.
+     */
+    public static final StringGuacamoleProperty VAULT_BROKER_BREAK_GLASS_URL = 
+        new StringGuacamoleProperty() {
+            @Override
+            public String getName() {
+                return "vault-broker-break-glass-url";
+            }
+        };
+
+    /**
+     * Database URL for notification_events logging (same format as sftp-log-db-url).
+     */
+    public static final StringGuacamoleProperty VAULT_NOTIFICATION_DB_URL = 
+        new StringGuacamoleProperty() {
+            @Override
+            public String getName() {
+                return "vault-notification-db-url";
+            }
+        };
+
+    /**
+     * Database username for notification_events.
+     */
+    public static final StringGuacamoleProperty VAULT_NOTIFICATION_DB_USERNAME = 
+        new StringGuacamoleProperty() {
+            @Override
+            public String getName() {
+                return "vault-notification-db-username";
+            }
+        };
+
+    /**
+     * Database password for notification_events.
+     */
+    public static final StringGuacamoleProperty VAULT_NOTIFICATION_DB_PASSWORD = 
+        new StringGuacamoleProperty() {
+            @Override
+            public String getName() {
+                return "vault-notification-db-password";
+            }
+        };
 }

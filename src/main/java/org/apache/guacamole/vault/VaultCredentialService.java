@@ -11,6 +11,8 @@ import org.slf4j.LoggerFactory;
 
 import javax.inject.Inject;
 import java.io.BufferedReader;
+import java.util.Collections;
+import java.util.Map;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -28,10 +30,13 @@ public class VaultCredentialService {
 
     private final String brokerUrl;
     private final String apiKey;
+    private final String rotateUrl;
+    private final String breakGlassUrl;
     private final int connectionTimeout;
     private final int readTimeout;
     private final boolean cachingEnabled;
     private final ConcurrentHashMap<String, CachedCredential> credentialCache;
+    private NotificationEventRepository notificationRepo;
 
     @Inject
     public VaultCredentialService() throws GuacamoleException {
@@ -43,6 +48,14 @@ public class VaultCredentialService {
             "http://192.168.0.184:8000/linux-creds"
         );
         this.apiKey = env.getRequiredProperty(VaultCredentialProperties.VAULT_BROKER_API_KEY);
+        this.rotateUrl = env.getProperty(
+            VaultCredentialProperties.VAULT_BROKER_ROTATE_URL,
+            null
+        );
+        this.breakGlassUrl = env.getProperty(
+            VaultCredentialProperties.VAULT_BROKER_BREAK_GLASS_URL,
+            "http://192.168.0.183:8000/break-glass"
+        );
         this.connectionTimeout = env.getProperty(
             VaultCredentialProperties.VAULT_BROKER_CONNECTION_TIMEOUT, 
             5000
@@ -103,7 +116,8 @@ public class VaultCredentialService {
 
             int responseCode = conn.getResponseCode();
             if (responseCode != 200) {
-                logger.error("Vault broker returned error code: {}", responseCode);
+                logger.error("Vault broker returned error code: {} for IP: {}", responseCode, ipAddress);
+                triggerBreakGlass(ipAddress);
                 throw new GuacamoleServerException("Failed to fetch credentials from Vault broker: HTTP " + responseCode);
             }
 
@@ -139,7 +153,8 @@ public class VaultCredentialService {
             return credential;
 
         } catch (IOException e) {
-            logger.error("Failed to connect to Vault broker: {}", e.getMessage());
+            logger.error("Failed to connect to Vault broker for IP {}: {}", ipAddress, e.getMessage());
+            triggerBreakGlass(ipAddress);
             throw new GuacamoleServerException("Failed to connect to Vault broker", e);
         } finally {
             if (conn != null) {
@@ -154,6 +169,102 @@ public class VaultCredentialService {
     public void clearCache() {
         credentialCache.clear();
         logger.info("Credential cache cleared");
+    }
+
+    @Inject
+    public void setNotificationEventRepository(NotificationEventRepository repo) {
+        this.notificationRepo = repo;
+    }
+
+    /**
+     * Triggers break-glass when credential fetch fails.
+     * Calls the break-glass API and logs the event.
+     */
+    public void triggerBreakGlass(String ipAddress) {
+        if (breakGlassUrl == null || breakGlassUrl.isEmpty()) {
+            logger.warn("Break-glass URL not configured, skipping break-glass trigger for IP: {}", ipAddress);
+            return;
+        }
+        logNotification("hsm_event", "Break-glass triggered due to credential fetch failure",
+                Collections.singletonMap("ip", ipAddress));
+
+        HttpURLConnection conn = null;
+        try {
+            String urlWithParams = breakGlassUrl + "?ip=" + ipAddress;
+            URL url = new URL(urlWithParams);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("X-API-Key", apiKey);
+            conn.setConnectTimeout(connectionTimeout);
+            conn.setReadTimeout(readTimeout);
+            conn.setDoOutput(true);
+            conn.getOutputStream().close();
+
+            int code = conn.getResponseCode();
+            if (code >= 200 && code < 300) {
+                logger.info("Break-glass triggered successfully for IP: {}", ipAddress);
+            } else {
+                logger.error("Break-glass API returned error {} for IP: {}", code, ipAddress);
+                logNotification("hsm_event", "Break-glass execution failed",
+                        Collections.singletonMap("ip", ipAddress));
+            }
+        } catch (IOException e) {
+            logger.error("Break-glass API call failed for IP {}: {}", ipAddress, e.getMessage());
+            logNotification("hsm_event", "Break-glass execution failed",
+                    Collections.singletonMap("ip", ipAddress));
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private void logNotification(String eventType, String message, Map<String, Object> context) {
+        if (notificationRepo != null) {
+            notificationRepo.insert(eventType, message, context);
+        }
+    }
+
+    /**
+     * Calls the linux-rotate API to rotate the password for the given IP.
+     *
+     * @param ipAddress The target asset IP
+     * @return true if rotation succeeded, false otherwise
+     */
+    public boolean rotateCredentials(String ipAddress) {
+        if (rotateUrl == null || rotateUrl.isEmpty()) {
+            logger.debug("Rotation URL not configured, skipping rotate for IP: {}", ipAddress);
+            return false;
+        }
+        HttpURLConnection conn = null;
+        try {
+            String base = rotateUrl.trim().replaceAll("/$", "");
+            String path = base.contains("linux-rotate") ? base : base + "/linux-rotate";
+            String urlWithParams = path + "?ip=" + ipAddress;
+            URL url = new URL(urlWithParams);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("X-API-Key", apiKey);
+            conn.setConnectTimeout(connectionTimeout);
+            conn.setReadTimeout(readTimeout);
+            conn.setDoOutput(true);
+            conn.getOutputStream().close();
+
+            int code = conn.getResponseCode();
+            if (code >= 200 && code < 300) {
+                logger.info("Password rotation successful for IP: {}", ipAddress);
+                return true;
+            }
+            logger.error("Rotation API returned error {} for IP: {}", code, ipAddress);
+            return false;
+        } catch (IOException e) {
+            logger.error("Rotation API call failed for IP {}: {}", ipAddress, e.getMessage());
+            return false;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    public String getApiKey() {
+        return apiKey;
     }
 
     /**

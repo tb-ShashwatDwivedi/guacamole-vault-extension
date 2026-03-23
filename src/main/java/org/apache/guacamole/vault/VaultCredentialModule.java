@@ -12,5 +12,6 @@ public class VaultCredentialModule extends AbstractModule {
     protected void configure() {
         bind(VaultCredentialService.class).in(Scopes.SINGLETON);
         bind(ConnectionParameterTokenService.class).in(Scopes.SINGLETON);
+        bind(NotificationEventRepository.class).in(Scopes.SINGLETON);
     }
 }

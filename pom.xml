@@ -47,6 +47,13 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- PostgreSQL driver for notification_events (also in GUACAMOLE_HOME/lib) -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.6.0</version>
+        </dependency>
+
         <!-- Google Guice for dependency injection (Guacamole uses this) -->
         <dependency>
             <groupId>com.google.inject</groupId>

@@ -5,6 +5,9 @@
     "authProviders": [
         "org.apache.guacamole.vault.VaultCredentialAuthenticationProvider"
     ],
+    "listeners": [
+        "org.apache.guacamole.vault.VaultRotationTunnelListener"
+    ],
     "js": [],
     "css": [],
     "translations": []

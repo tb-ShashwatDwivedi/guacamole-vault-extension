@@ -223,6 +223,9 @@ public class VaultCredentialUserContextV2 extends TokenInjectingUserContext {
             // all other tokens (HISTORY_UUID, HISTORY_PATH, GUAC_USERNAME, etc.)
             tokens.put("tbpam_username", credential.getUsername());
             tokens.put("tbpam_password", credential.getPassword());
+
+            // Track for rotation on tunnel close (same thread will receive TunnelConnectEvent)
+            VaultTunnelTrackingService.setPendingVaultIp(ipAddress);
             
             logger.info("Successfully added vault credential tokens for connection: {} ({}) " +
                        "(vault username: {}, target IP: {})",
