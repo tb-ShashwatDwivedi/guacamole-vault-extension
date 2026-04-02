@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import javax.inject.Inject;
 import java.io.BufferedReader;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -88,6 +89,11 @@ public class VaultCredentialService {
             CachedCredential cached = credentialCache.get(ipAddress);
             if (cached != null && !cached.isExpired()) {
                 logger.debug("Using cached credentials for IP: {}", ipAddress);
+                Map<String, Object> cacheContext = new HashMap<>();
+                cacheContext.put("ip", ipAddress);
+                cacheContext.put("username", cached.credential.getUsername());
+                cacheContext.put("source", "cache");
+                logNotification("hsm_event", "Password fetched from cache", cacheContext);
                 return cached.credential;
             }
         }
@@ -150,6 +156,11 @@ public class VaultCredentialService {
             }
 
             logger.info("Successfully fetched credentials for IP: {} (username: {})", ipAddress, username);
+            Map<String, Object> fetchContext = new HashMap<>();
+            fetchContext.put("ip", ipAddress);
+            fetchContext.put("username", username);
+            fetchContext.put("source", "broker");
+            logNotification("hsm_event", "Password fetched successfully", fetchContext);
             return credential;
 
         } catch (IOException e) {
