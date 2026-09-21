@@ -4,6 +4,7 @@
 /opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/VaultTunnelTrackingService.java
 /opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/VaultCredentialService.java
 /opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/VaultRotationTunnelListener.java
+/opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/VaultBrokerHttpConnections.java
 /opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/VaultCredentialModule.java
 /opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/ConnectionParameterTokenService.java
 /opt/guacamole-vault-extension/src/main/java/org/apache/guacamole/vault/NotificationEventRepository.java

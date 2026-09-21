@@ -65,6 +65,18 @@ public class VaultCredentialProperties {
         };
 
     /**
+     * Whether to verify the broker HTTPS certificate. Set to false only for
+     * development or when using self-signed certificates without a truststore.
+     */
+    public static final BooleanGuacamoleProperty VAULT_BROKER_SSL_VERIFY =
+        new BooleanGuacamoleProperty() {
+            @Override
+            public String getName() {
+                return "vault-broker-ssl-verify";
+            }
+        };
+
+    /**
      * Base URL for the rotation API (e.g. http://192.168.0.183:8000).
      * The extension calls /linux-rotate?ip=&lt;ip&gt; on connection close.
      */

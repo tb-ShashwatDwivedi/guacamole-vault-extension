@@ -36,6 +36,7 @@ public class VaultCredentialService {
     private final int connectionTimeout;
     private final int readTimeout;
     private final boolean cachingEnabled;
+    private final boolean sslVerify;
     private final ConcurrentHashMap<String, CachedCredential> credentialCache;
     private NotificationEventRepository notificationRepo;
 
@@ -69,10 +70,18 @@ public class VaultCredentialService {
             VaultCredentialProperties.VAULT_BROKER_CACHE_ENABLED, 
             false
         );
+        this.sslVerify = env.getProperty(
+            VaultCredentialProperties.VAULT_BROKER_SSL_VERIFY,
+            true
+        );
         
         this.credentialCache = new ConcurrentHashMap<>();
         
-        logger.info("VaultCredentialService initialized with broker URL: {}", brokerUrl);
+        logger.info("VaultCredentialService initialized with broker URL: {} (ssl-verify={})",
+                brokerUrl, sslVerify);
+        if (!sslVerify) {
+            logger.warn("Vault broker TLS certificate verification is DISABLED");
+        }
     }
 
     /**
@@ -106,7 +115,7 @@ public class VaultCredentialService {
             String urlWithParams = brokerUrl + "?ip=" + ipAddress;
             URL url = new URL(urlWithParams);
             
-            conn = (HttpURLConnection) url.openConnection();
+            conn = VaultBrokerHttpConnections.openConnection(url, sslVerify);
             conn.setRequestMethod("POST");
             conn.setRequestProperty("X-API-Key", apiKey);
             conn.setRequestProperty("Content-Type", "application/json");
@@ -203,7 +212,7 @@ public class VaultCredentialService {
         try {
             String urlWithParams = breakGlassUrl + "?ip=" + ipAddress;
             URL url = new URL(urlWithParams);
-            conn = (HttpURLConnection) url.openConnection();
+            conn = VaultBrokerHttpConnections.openConnection(url, sslVerify);
             conn.setRequestMethod("POST");
             conn.setRequestProperty("X-API-Key", apiKey);
             conn.setConnectTimeout(connectionTimeout);
@@ -251,7 +260,7 @@ public class VaultCredentialService {
             String path = base.contains("linux-rotate") ? base : base + "/linux-rotate";
             String urlWithParams = path + "?ip=" + ipAddress;
             URL url = new URL(urlWithParams);
-            conn = (HttpURLConnection) url.openConnection();
+            conn = VaultBrokerHttpConnections.openConnection(url, sslVerify);
             conn.setRequestMethod("POST");
             conn.setRequestProperty("X-API-Key", apiKey);
             conn.setConnectTimeout(connectionTimeout);

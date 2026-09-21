@@ -4,6 +4,7 @@ org/apache/guacamole/vault/VaultCredentialUserContext$VaultCredentialConnectionD
 org/apache/guacamole/vault/ConnectionParameterTokenService.class
 org/apache/guacamole/vault/VaultCredentialService$CachedCredential.class
 org/apache/guacamole/vault/VaultCredentialService.class
+org/apache/guacamole/vault/VaultCredentialProperties$11.class
 org/apache/guacamole/vault/VaultCredentialModule.class
 org/apache/guacamole/vault/VaultCredentialProperties$2.class
 org/apache/guacamole/vault/VaultCredentialProperties$6.class
@@ -16,6 +17,7 @@ org/apache/guacamole/vault/VaultCredentialAuthenticationProvider.class
 org/apache/guacamole/vault/VaultCredentialProperties$3.class
 org/apache/guacamole/vault/VaultRotationTunnelListener.class
 org/apache/guacamole/vault/VaultTunnelTrackingService.class
+org/apache/guacamole/vault/VaultBrokerHttpConnections.class
 org/apache/guacamole/vault/VaultCredentialUserContextV2.class
 org/apache/guacamole/vault/VaultCredentialProperties$5.class
 org/apache/guacamole/vault/VaultCredentialUserContext.class
@@ -26,3 +28,4 @@ org/apache/guacamole/vault/VaultServiceHolder.class
 org/apache/guacamole/vault/VaultCredentialUserContext$VaultCredentialConnection.class
 org/apache/guacamole/vault/VaultCredentialProperties$7.class
 org/apache/guacamole/vault/VaultCredentialUserContext$VaultCredentialConnection$1.class
+org/apache/guacamole/vault/VaultBrokerHttpConnections$1.class
